@@ -41,6 +41,7 @@ MonoBehaviour:
     code: "for i in range(5):\n    hit()"
     answer: "5"
     explanation: "range(5) produces 0 through 4."
+    hint: "range(5) starts at 0 and stops before 5, counting five values."
     wrong:
     - "4"
     - "6"
@@ -50,6 +51,7 @@ MonoBehaviour:
     code: "for i in range(10):\n    pass"
     answer: "9"
     explanation: "range stops before 10."
+    hint: "range(10) excludes 10, so the final loop value is one less."
     wrong:
     - "10"
     - "8"
@@ -59,6 +61,7 @@ MonoBehaviour:
     code: "for i in range(3)__"
     answer: ":"
     explanation: "Python uses a colon before the loop body."
+    hint: "A Python loop header ends with punctuation before its indented body."
     wrong:
     - ";"
     - ")"
@@ -69,6 +72,7 @@ MonoBehaviour:
     code: "for i in range(5):\n    hit()"
     answer: "5"
     explanation: "range(5) produces 0 through 4."
+    hint: "range(5) starts at 0 and stops before 5, counting five values."
     wrong:
     - "4"
     - "6"
@@ -78,6 +82,7 @@ MonoBehaviour:
     code: "for i in range(10):\n    pass"
     answer: "9"
     explanation: "range stops before 10."
+    hint: "range(10) excludes 10, so the final loop value is one less."
     wrong:
     - "10"
     - "8"
@@ -87,6 +92,7 @@ MonoBehaviour:
     code: "for i in range(3)__"
     answer: ":"
     explanation: "Python uses a colon before the loop body."
+    hint: "A Python loop header ends with punctuation before its indented body."
     wrong:
     - ";"
     - ")"
