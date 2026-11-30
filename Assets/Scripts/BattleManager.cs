@@ -16,7 +16,7 @@ public class BattleManager : MonoBehaviour
     int monsterHP, monsterMax, playerHP, combo, miss, correct;
     int hints = 2, freezes = 1, heals = 1;
     Question q; string[] opts;
-    float time, timeMax; bool locked, frozen;
+    float time, timeMax; bool locked, frozen, hintUsedForQuestion;
     Func<Question> lastGen;
 
     void Start()
@@ -29,6 +29,7 @@ public class BattleManager : MonoBehaviour
             enabled = false;
             return;
         }
+        if (timerBar != null) timerBar.gameObject.SetActive(GameSession.Save.timer);
         monsterMax = monsterHP = boss ? world.bossHP : world.battleHP;
         if (monsterMax <= 0) monsterMax = monsterHP = boss ? 120 : 100;
         playerHP = 100;
@@ -38,6 +39,8 @@ public class BattleManager : MonoBehaviour
     void NextQuestion()
     {
         locked = false; frozen = false; feedbackText.text = ""; nextButton.SetActive(false);
+        hintUsedForQuestion = false;
+        if (timerBar != null) timerBar.gameObject.SetActive(GameSession.Save.timer);
 
         // Boss fights mix in review questions from earlier worlds.
         int w = GameSession.WorldIndex;
@@ -106,7 +109,13 @@ public class BattleManager : MonoBehaviour
     // Spells (hook up to the three spell buttons)
     public void Hint()
     {
-        if (locked || hints <= 0) return; hints--;
+        if (locked || hintUsedForQuestion || hints <= 0) return;
+        hints--;
+        hintUsedForQuestion = true;
+        string clue = string.IsNullOrWhiteSpace(q.explanation)
+            ? "Review the code example and apply the lesson's rule."
+            : q.explanation;
+        promptText.text = q.prompt + "\n\nHint: " + clue;
         int hidden = 0;
         for (int i = 0; i < opts.Length && hidden < 2; i++)
             if (opts[i] != q.answer) { optionButtons[i].gameObject.SetActive(false); hidden++; }

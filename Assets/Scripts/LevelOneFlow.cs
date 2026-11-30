@@ -13,14 +13,15 @@ public class LevelOneFlow : MonoBehaviour
 
     sealed class QuizQuestion
     {
-        public string prompt, code, answer, explanation;
+        public string prompt, code, answer, explanation, hint;
         public string[] wrong;
-        public QuizQuestion(string prompt, string code, string answer, string explanation, params string[] wrong)
+        public QuizQuestion(string prompt, string code, string answer, string explanation, string hint, params string[] wrong)
         {
             this.prompt = prompt;
             this.code = code;
             this.answer = answer;
             this.explanation = explanation;
+            this.hint = hint;
             this.wrong = wrong;
         }
     }
@@ -46,6 +47,9 @@ public class LevelOneFlow : MonoBehaviour
     [SerializeField] Button[] optionButtons = new Button[4];
     [SerializeField] Button hintButton, freezeButton, healButton;
     [SerializeField] TMP_Text hintLabel, freezeLabel, healLabel;
+    GameObject hintPanel;
+    TMP_Text hintPanelText;
+    Button hintPanelBackButton;
 
     readonly List<QuizQuestion> questions = new List<QuizQuestion>();
     readonly List<QuizQuestion> bossQuestions = new List<QuizQuestion>();
@@ -54,7 +58,7 @@ public class LevelOneFlow : MonoBehaviour
     string[] currentOptions;
     int currentQuestionIndex = -1;
     int playerHp, opponentHp, opponentMaxHp, correctAnswers, misses, combo;
-    int hintsLeft, freezesLeft, healsLeft;
+    int freezesLeft, healsLeft;
     int levelIndex;
     float questionTime, questionTimeMax;
     bool frozen, answerLocked;
@@ -69,7 +73,7 @@ public class LevelOneFlow : MonoBehaviour
 
     void Update()
     {
-        if ((phase != Phase.Enemy && phase != Phase.Boss) || frozen || answerLocked)
+        if ((phase != Phase.Enemy && phase != Phase.Boss) || frozen || answerLocked || !GameSession.Save.timer)
             return;
 
         questionTime = Mathf.Max(0, questionTime - Time.deltaTime);
@@ -130,6 +134,21 @@ public class LevelOneFlow : MonoBehaviour
         freezeLabel = freezeLabel != null ? freezeLabel : FindComponent<TMP_Text>(root, "FreezeText");
         healLabel = healLabel != null ? healLabel : FindComponent<TMP_Text>(root, "HealText");
 
+        hintPanel = FindChild(root, "HintPanel")?.gameObject;
+        if (hintPanel != null)
+        {
+            hintPanelText = FindComponent<TMP_Text>(hintPanel.transform, "HintText");
+            if (hintPanelText == null)
+                hintPanelText = FindComponent<TMP_Text>(hintPanel.transform, "HintPanelText");
+            hintPanelBackButton = FindComponent<Button>(hintPanel.transform, "BackButton") ??
+                FindComponent<Button>(hintPanel.transform, "ExitButton");
+            hintPanel.SetActive(false);
+        }
+        else
+        {
+            Debug.LogError("LevelOne is missing the authored HintPanel.", this);
+        }
+
         ValidateReference(gamePanel, "GamePanel");
         ValidateReference(playerHealthBar, "HealthBar slider");
         ValidateReference(enemyHealthBar, "EnemyHealthBar slider");
@@ -164,6 +183,7 @@ public class LevelOneFlow : MonoBehaviour
             if (optionButtons[i] != null) optionButtons[i].onClick.AddListener(() => SubmitAnswer(answerIndex));
         }
         if (hintButton != null) hintButton.onClick.AddListener(UseHint);
+        if (hintPanelBackButton != null) hintPanelBackButton.onClick.AddListener(CloseHintPanel);
         if (freezeButton != null) freezeButton.onClick.AddListener(UseFreeze);
         if (healButton != null) healButton.onClick.AddListener(UseHeal);
     }
@@ -195,7 +215,6 @@ public class LevelOneFlow : MonoBehaviour
         playerHp = worldData != null ? Mathf.Max(1, worldData.playerHP) : 100;
         opponentMaxHp = opponentHp = worldData != null ? Mathf.Max(1, worldData.battleHP) : 100;
         correctAnswers = misses = combo = 0;
-        hintsLeft = 2;
         freezesLeft = healsLeft = 1;
         ShowBattleUI();
         NextQuestion();
@@ -206,7 +225,6 @@ public class LevelOneFlow : MonoBehaviour
         phase = Phase.Boss;
         opponentMaxHp = opponentHp = worldData != null ? Mathf.Max(1, worldData.bossHP) : 160;
         combo = 0;
-        hintsLeft = 2;
         freezesLeft = healsLeft = 1;
         ShowBattleUI();
         NextQuestion();
@@ -217,6 +235,8 @@ public class LevelOneFlow : MonoBehaviour
         for (int i = 0; i < tutorialPanels.Length; i++)
             if (tutorialPanels[i] != null) tutorialPanels[i].SetActive(false);
         if (gamePanel != null) gamePanel.SetActive(true);
+        if (levelTimer != null) levelTimer.gameObject.SetActive(GameSession.Save.timer);
+        if (freezeButton != null) freezeButton.gameObject.SetActive(GameSession.Save.timer);
         if (playerHealthBar != null) playerHealthBar.interactable = false;
         if (enemyHealthBar != null) enemyHealthBar.interactable = false;
         if (levelTimer != null) levelTimer.interactable = false;
@@ -226,6 +246,7 @@ public class LevelOneFlow : MonoBehaviour
 
     void NextQuestion()
     {
+        CloseHintPanel();
         answerLocked = false;
         frozen = false;
         List<QuizQuestion> pool = phase == Phase.Boss && bossQuestions.Count > 0 ? bossQuestions : questions;
@@ -324,16 +345,18 @@ public class LevelOneFlow : MonoBehaviour
 
     void UseHint()
     {
-        if (answerLocked || hintsLeft <= 0 || currentOptions == null) return;
-        hintsLeft--;
-        int hidden = 0;
-        for (int i = 0; i < optionButtons.Length && hidden < 2; i++)
-        {
-            if (currentOptions[i] == currentQuestion.answer) continue;
-            optionButtons[i].gameObject.SetActive(false);
-            hidden++;
-        }
+        if ((phase != Phase.Enemy && phase != Phase.Boss) || answerLocked || currentOptions == null) return;
+        if (hintPanelText != null)
+            hintPanelText.text = string.IsNullOrWhiteSpace(currentQuestion.hint)
+                ? "Look closely at the values and the operation in the code."
+                : currentQuestion.hint;
+        if (hintPanel != null) hintPanel.SetActive(true);
         RefreshPowerUpLabels();
+    }
+
+    void CloseHintPanel()
+    {
+        if (hintPanel != null) hintPanel.SetActive(false);
     }
 
     void UseFreeze()
@@ -363,10 +386,10 @@ public class LevelOneFlow : MonoBehaviour
 
     void RefreshPowerUpLabels()
     {
-        if (hintLabel != null) hintLabel.text = "Hint x" + hintsLeft;
+        if (hintLabel != null) hintLabel.text = "Hint";
         if (freezeLabel != null) freezeLabel.text = frozen ? "Frozen" : "Freeze x" + freezesLeft;
         if (healLabel != null) healLabel.text = "Heal x" + healsLeft;
-        if (hintButton != null) hintButton.interactable = hintsLeft > 0 && !answerLocked;
+        if (hintButton != null) hintButton.interactable = !answerLocked;
         if (freezeButton != null) freezeButton.interactable = freezesLeft > 0 && !answerLocked;
         int maxPlayerHP = worldData != null ? Mathf.Max(1, worldData.playerHP) : 100;
         if (healButton != null) healButton.interactable = healsLeft > 0 && playerHp < maxPlayerHP && !answerLocked;
@@ -445,6 +468,7 @@ public class LevelOneFlow : MonoBehaviour
             question.code ?? string.Empty,
             question.answer ?? string.Empty,
             question.explanation ?? string.Empty,
+            question.hint ?? string.Empty,
             question.wrong != null ? question.wrong.ToArray() : new string[0]);
     }
 

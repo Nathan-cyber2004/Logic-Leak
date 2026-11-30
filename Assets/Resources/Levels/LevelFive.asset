@@ -41,6 +41,7 @@ MonoBehaviour:
     code: "print(2 + 3)"
     answer: "5"
     explanation: "The + operator adds integers."
+    hint: "Evaluate the arithmetic inside print() before reading the displayed value."
     wrong:
     - "23"
     - "2 + 3"
@@ -50,6 +51,7 @@ MonoBehaviour:
     code: "if status __ \"ready\":"
     answer: "!="
     explanation: "!= tests whether values differ."
+    hint: "The inequality operator combines an exclamation mark with an equals sign."
     wrong:
     - "="
     - "=="
@@ -59,6 +61,7 @@ MonoBehaviour:
     code: "power = 100\nprint(power)"
     answer: "100"
     explanation: "print(power) displays its stored value."
+    hint: "print() displays the value stored in power, not the variable name."
     wrong:
     - "power"
     - "0"
@@ -69,6 +72,7 @@ MonoBehaviour:
     code: "print(2 + 3)"
     answer: "5"
     explanation: "The + operator adds integers."
+    hint: "Evaluate the arithmetic inside print() before reading the displayed value."
     wrong:
     - "23"
     - "2 + 3"
@@ -78,6 +82,7 @@ MonoBehaviour:
     code: "if status __ \"ready\":"
     answer: "!="
     explanation: "!= tests whether values differ."
+    hint: "The inequality operator combines an exclamation mark with an equals sign."
     wrong:
     - "="
     - "=="
@@ -87,6 +92,7 @@ MonoBehaviour:
     code: "power = 100\nprint(power)"
     answer: "100"
     explanation: "print(power) displays its stored value."
+    hint: "print() displays the value stored in power, not the variable name."
     wrong:
     - "power"
     - "0"
